@@ -1,0 +1,401 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { catalogue } from '../data/house';
+---
+
+<Shell title="Kassa — NIMBUS" description="Betala med Swish eller kort" tone="light">
+  <section class="lift co">
+    <div class="co__main">
+      <h1 class="co__title">Kassa</h1>
+
+      <fieldset class="block">
+        <legend class="block__legend">1 · Leverans</legend>
+        <div class="fields">
+          <label class="f"><span>E-post</span><input type="email" placeholder="du@exempel.se" autocomplete="email" /></label>
+          <label class="f"><span>Telefon</span><input type="tel" placeholder="07X XXX XX XX" autocomplete="tel" /></label>
+          <label class="f f--wide"><span>Namn</span><input type="text" autocomplete="name" /></label>
+          <label class="f f--wide"><span>Adress</span><input type="text" autocomplete="street-address" /></label>
+          <label class="f"><span>Postnummer</span><input type="text" inputmode="numeric" autocomplete="postal-code" /></label>
+          <label class="f"><span>Ort</span><input type="text" autocomplete="address-level2" /></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="block">
+        <legend class="block__legend">2 · Betalning</legend>
+
+        {/*
+          Order is legally load-bearing. Betaltjänstlagen (2020) requires debit
+          methods before credit, and credit must not be pre-selected — so Swish
+          and card sit above Klarna, and nothing here is checked by default.
+        */}
+        <div class="pays">
+          <label class="pay">
+            <input type="radio" name="pay" value="swish" data-pay />
+            <span class="pay__body">
+              <span class="pay__name">Swish</span>
+              <span class="pay__note">Betala direkt i din bank-app</span>
+            </span>
+            {/*
+              PLACEHOLDER MARK. Swish is not in any open icon set, and drawing
+              a lookalike is worse than none — every Swede knows that logo on
+              sight. The real asset comes with the Swish för Handel agreement;
+              drop it in at public/pay/swish.svg and swap this span for an img.
+            */}
+            <span class="pay__wordmark" data-placeholder>Swish</span>
+          </label>
+
+          <div class="panel" data-panel="swish" hidden>
+            <label class="f f--wide"><span>Mobilnummer</span><input type="tel" placeholder="07X XXX XX XX" /></label>
+            <p class="panel__fine">Du öppnar Swish-appen och godkänner med BankID. Swish är en engångsbetalning — inget kort sparas.</p>
+          </div>
+
+          <label class="pay">
+            <input type="radio" name="pay" value="card" data-pay />
+            <span class="pay__body">
+              <span class="pay__name">Kort</span>
+              <span class="pay__note">Visa · Mastercard</span>
+            </span>
+            <span class="pay__marks">
+              <img src="/pay/visa.svg" alt="Visa" width="24" height="24" />
+              <img src="/pay/mastercard.svg" alt="Mastercard" width="24" height="24" />
+            </span>
+          </label>
+
+          <div class="panel" data-panel="card" hidden>
+            <div class="fields">
+              <label class="f f--wide"><span>Kortnummer</span><input type="text" inputmode="numeric" placeholder="0000 0000 0000 0000" autocomplete="cc-number" /></label>
+              <label class="f"><span>Giltigt t.o.m.</span><input type="text" placeholder="MM/ÅÅ" autocomplete="cc-exp" /></label>
+              <label class="f"><span>CVC</span><input type="text" inputmode="numeric" placeholder="123" autocomplete="cc-csc" /></label>
+            </div>
+          </div>
+
+          <label class="pay">
+            <input type="radio" name="pay" value="klarna" data-pay />
+            <span class="pay__body">
+              <span class="pay__name">Klarna</span>
+              <span class="pay__note">Faktura · Dela upp</span>
+            </span>
+            <span class="pay__marks">
+              <span class="pay__tag pay__tag--credit">Kredit</span>
+              <img src="/pay/klarna.svg" alt="Klarna" width="24" height="24" />
+            </span>
+          </label>
+        </div>
+      </fieldset>
+    </div>
+
+    <aside class="co__side">
+      <h2 class="side__title">Din order</h2>
+      <ul class="mini" data-mini></ul>
+      <div class="sum__row"><span>Frakt</span><span data-ship>—</span></div>
+      <div class="sum__row sum__row--fine"><span>Varav moms (25%)</span><span data-vat>0 kr</span></div>
+      <div class="sum__row sum__row--total"><span>Att betala</span><span data-total>0 kr</span></div>
+
+      <button class="pay-btn" type="button" data-place disabled>Välj betalsätt</button>
+
+      <p class="side__fine">
+        Genom att slutföra köpet godkänner du köpvillkoren. 14 dagars ångerrätt.
+        Ångerrätten gäller inte bruten försegling av hygienskäl.
+      </p>
+    </aside>
+  </section>
+</Shell>
+
+<script>
+  // NOT define:vars — see cart.astro. That directive makes the script inline
+  // and non-module, which breaks these imports at runtime.
+  import { read } from '../scripts/cart';
+  import { catalogue } from '../data/house';
+
+  const FREE_SHIP = 800;
+  const SHIP = 59;
+  const kr = (n) => `${n.toLocaleString('sv-SE')} kr`;
+  const find = (s) => catalogue.find((f) => f.slug === s);
+  const place = document.querySelector('[data-place]');
+
+  function paint() {
+    const lines = read().filter((l) => find(l.slug));
+    document.querySelector('[data-mini]').innerHTML = lines
+      .map((l) => {
+        const f = find(l.slug);
+        return `<li class="mini__row"><span>${f.name} × ${l.qty}</span><span>${kr(f.priceSek * l.qty)}</span></li>`;
+      })
+      .join('') || '<li class="mini__row"><span>Varukorgen är tom</span><span>—</span></li>';
+
+    const subtotal = lines.reduce((n, l) => n + find(l.slug).priceSek * l.qty, 0);
+    const ship = subtotal === 0 ? 0 : subtotal >= FREE_SHIP ? 0 : SHIP;
+    const total = subtotal + ship;
+    document.querySelector('[data-ship]').textContent = subtotal === 0 ? '—' : ship === 0 ? 'Fri' : kr(ship);
+    document.querySelector('[data-vat]').textContent = kr(Math.round(total - total / 1.25));
+    document.querySelector('[data-total]').textContent = kr(total);
+  }
+
+  document.querySelectorAll('[data-pay]').forEach((r) => {
+    r.addEventListener('change', () => {
+      document.querySelectorAll('[data-panel]').forEach((p) => {
+        p.hidden = p.dataset.panel !== r.value;
+      });
+      place.disabled = false;
+      place.textContent =
+        r.value === 'swish' ? 'Öppna Swish' : r.value === 'card' ? 'Betala' : 'Fortsätt till Klarna';
+    });
+  });
+
+  // No payment exists. Saying so out loud beats a button that silently does
+  // nothing while someone is watching over your shoulder.
+  place.addEventListener('click', () => {
+    place.textContent = 'Demo — ingen betalning kopplad';
+    place.disabled = true;
+  });
+
+  paint();
+</script>
+
+<style>
+  .co {
+    min-height: 80svh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+    padding: calc(var(--gutter) * 2 + 2rem) var(--gutter) clamp(4rem, 10vh, 7rem);
+  }
+
+  .co__title {
+    margin: 0 0 clamp(1.5rem, 4vh, 2.5rem);
+    font-size: var(--t-lead);
+    font-weight: 400;
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+  }
+
+  .block {
+    border: 0;
+    border-top: 1px solid var(--lift-rule);
+    margin: 0 0 2rem;
+    padding: 1.75rem 0 0;
+  }
+
+  .block__legend {
+    padding: 0 0.75rem 0 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .f {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .f--wide {
+    grid-column: 1 / -1;
+  }
+
+  .f span {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .f input {
+    font: inherit;
+    font-size: var(--t-note);
+    padding: 0.85rem 0.9rem;
+    border: 1px solid var(--lift-rule);
+    background: transparent;
+    color: inherit;
+  }
+
+  .f input:focus-visible {
+    outline: 1px solid var(--lift-ink);
+    outline-offset: -2px;
+  }
+
+  .pays {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .pay {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--lift-rule);
+    cursor: pointer;
+    transition: border-color 180ms ease-out;
+  }
+
+  .pay:hover {
+    border-color: var(--lift-ink);
+  }
+
+  .pay:has(input:checked) {
+    border-color: var(--lift-ink);
+  }
+
+  .pay__body {
+    display: grid;
+    gap: 0.15rem;
+    flex: 1;
+  }
+
+  .pay__name {
+    font-size: var(--t-body);
+    font-weight: 500;
+  }
+
+  .pay__note {
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+  }
+
+  .pay__marks {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .pay__marks img {
+    width: 1.5rem;
+    height: 1.5rem;
+    opacity: 0.85;
+  }
+
+  /* Stands in for the real Swish mark until the Handel agreement supplies it. */
+  .pay__wordmark {
+    font-size: var(--t-note);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    padding: 0.25rem 0.5rem;
+    border: 1px dashed var(--lift-rule);
+    color: var(--lift-mid);
+  }
+
+  .pay__tag {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .pay__tag--credit {
+    color: var(--lift-ink);
+    border: 1px solid var(--lift-rule);
+    padding: 0.2rem 0.45rem;
+  }
+
+  .panel {
+    padding: 1.25rem;
+    border: 1px solid var(--lift-rule);
+    border-top: 0;
+    margin-top: -0.6rem;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .panel__fine {
+    margin: 0;
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+  }
+
+  .co__side {
+    display: grid;
+    gap: 0.6rem;
+    padding: 1.5rem;
+    border: 1px solid var(--lift-rule);
+    position: sticky;
+    top: 6rem;
+  }
+
+  .side__title {
+    margin: 0 0 0.5rem;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+    font-weight: 400;
+  }
+
+  .mini {
+    list-style: none;
+    margin: 0 0 0.6rem;
+    padding: 0 0 0.9rem;
+    border-bottom: 1px solid var(--lift-rule);
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .mini__row,
+  .sum__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: var(--t-note);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sum__row--fine {
+    color: var(--lift-mid);
+    font-size: var(--t-micro);
+  }
+
+  .sum__row--total {
+    margin-top: 0.5rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--lift-rule);
+    font-size: var(--t-body);
+    font-weight: 500;
+  }
+
+  .pay-btn {
+    margin-top: 0.75rem;
+    padding: 1.05rem 1.5rem;
+    font: inherit;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    background: var(--lift-ink);
+    color: var(--lift);
+    border: 1px solid var(--lift-ink);
+    cursor: pointer;
+    transition: opacity 180ms ease-out;
+  }
+
+  .pay-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .side__fine {
+    margin: 0;
+    font-size: var(--t-micro);
+    line-height: 1.6;
+    color: var(--lift-mid);
+  }
+
+  @media (max-width: 60rem) {
+    .co {
+      grid-template-columns: 1fr;
+    }
+    .co__side {
+      position: static;
+    }
+  }
+
+  @media (max-width: 34rem) {
+    .fields {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

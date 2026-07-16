@@ -1,0 +1,190 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { house } from '../data/house';
+---
+
+<Shell title={`Logga in — ${house.name}`} description="Personalinloggning" tone="light">
+  <section class="lift login">
+    <div class="login__box">
+      <p class="login__eyebrow">Internt · {house.name}</p>
+      <h1 class="login__title">Logga in</h1>
+      <p class="login__lede">Administration av lager, produkter och beställningar.</p>
+
+      <form class="login__form" data-login>
+        <label class="f">
+          <span>E-post</span>
+          <input type="email" value="hej@nimbus.example" autocomplete="username" required />
+        </label>
+        <label class="f">
+          <span>Lösenord</span>
+          <input type="password" value="demo1234" autocomplete="current-password" required />
+        </label>
+        <button class="login__btn" type="submit">
+          Logga in <span class="login__arrow" aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      {/*
+        There is no auth. Anyone can reach /admin/ by typing the URL, and the
+        "session" is a localStorage flag. Saying so on the page itself beats a
+        client asking later whether their stock data was ever protected.
+      */}
+      <p class="login__demo">
+        <strong>Attrapp.</strong> Ingen riktig inloggning — fälten är förifyllda
+        och knappen tar dig rakt till admin. Riktig auth kräver en server.
+      </p>
+
+      <a class="login__back" href="/">← Till butiken</a>
+    </div>
+  </section>
+</Shell>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const f = document.querySelector<HTMLFormElement>('[data-login]');
+    f?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const b = f.querySelector('button')!;
+      b.textContent = 'Loggar in…';
+      b.disabled = true;
+      try {
+        sessionStorage.setItem('nimbus.staff', '1');
+      } catch {
+        /* private mode — the demo still proceeds */
+      }
+      setTimeout(() => {
+        window.location.href = '/admin/';
+      }, 450);
+    });
+  });
+</script>
+
+<style>
+  .login {
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: calc(var(--gutter) * 2 + 2rem) var(--gutter) var(--gutter);
+  }
+
+  .login__box {
+    width: min(100%, 24rem);
+    display: grid;
+    gap: 1rem;
+  }
+
+  .login__eyebrow,
+  .login__back {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .login__title {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 300;
+    letter-spacing: var(--track-name);
+    line-height: 1;
+  }
+
+  .login__lede {
+    margin: 0 0 0.75rem;
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+  }
+
+  .login__form {
+    display: grid;
+    gap: 1rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--lift-rule);
+  }
+
+  .f {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .f span {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .f input {
+    font: inherit;
+    font-size: var(--t-note);
+    padding: 0.9rem;
+    border: 1px solid var(--lift-rule);
+    background: transparent;
+    color: inherit;
+  }
+
+  .f input:focus-visible {
+    outline: 1px solid var(--lift-ink);
+    outline-offset: -2px;
+  }
+
+  .login__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    margin-top: 0.4rem;
+    padding: 1.05rem 1.5rem;
+    font: inherit;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    background: var(--lift-ink);
+    color: var(--lift);
+    border: 1px solid var(--lift-ink);
+    cursor: pointer;
+    transition: background-color 200ms ease-out, color 200ms ease-out;
+  }
+
+  .login__btn:hover:not(:disabled) {
+    background: transparent;
+    color: var(--lift-ink);
+  }
+
+  .login__btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .login__arrow {
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .login__btn:hover .login__arrow {
+    transform: translateX(4px);
+  }
+
+  .login__demo {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border: 1px dashed var(--lift-rule);
+    font-size: var(--t-micro);
+    line-height: 1.65;
+    color: var(--lift-mid);
+  }
+
+  .login__demo strong {
+    color: var(--lift-ink);
+    font-weight: 500;
+  }
+
+  .login__back {
+    justify-self: start;
+    text-decoration: none;
+  }
+
+  .login__back:hover {
+    color: var(--lift-ink);
+  }
+</style>

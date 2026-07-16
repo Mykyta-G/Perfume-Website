@@ -1,0 +1,270 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import { catalogue, house, sek, stockState, type Fragrance } from '../../data/house';
+
+export function getStaticPaths() {
+  return catalogue.map((f) => ({ params: { slug: f.slug }, props: { f } }));
+}
+
+interface Props {
+  f: Fragrance;
+}
+
+const { f } = Astro.props;
+const others = catalogue.filter((x) => x.slug !== f.slug).slice(0, 4);
+---
+
+<Shell title={`${f.name} — ${house.name}`} description={f.scene} tone="light">
+  <article class="lift pdp">
+    <div class="pdp__frame">
+      <img class="pdp__img" src={`/img/${f.slug}.jpg`} alt={`${f.name} — ${f.summary}`} width="900" height="1125" />
+    </div>
+
+    <div class="pdp__detail">
+      <p class="pdp__eyebrow">{f.concentration} · {f.volume}</p>
+      <h1 class="pdp__name">{f.name}</h1>
+      <p class="pdp__summary">{f.summary}</p>
+      <p class="pdp__scene">{f.scene}</p>
+
+      <dl class="pdp__notes">
+        <dt>Noter</dt>
+        <dd>{f.notes.join(' · ')}</dd>
+      </dl>
+
+      <div class="pdp__buy">
+        <span class="pdp__price">{sek(f.priceSek)}</span>
+        <span class="pdp__stock" data-state={f.stock === 0 ? 'out' : f.stock <= 8 ? 'low' : 'ok'}>
+          {stockState(f.stock)}
+        </span>
+      </div>
+
+      <button class="cta" type="button" data-add={f.slug} disabled={f.stock === 0}>
+        {f.stock === 0 ? 'Slutsåld' : 'Lägg i varukorg'}
+      </button>
+
+      <p class="pdp__fine">
+        Inkl. moms · Fri frakt över 800 kr · 14 dagars ångerrätt.
+        Skickas från Stockholm inom 1–2 arbetsdagar.
+      </p>
+    </div>
+  </article>
+
+  <section class="lift more">
+    <h2 class="more__title">Mer från {house.name}</h2>
+    <ul class="more__grid">
+      {
+        others.map((o) => (
+          <li>
+            <a class="more__link" href={`/f/${o.slug}/`}>
+              <img src={`/img/${o.slug}.jpg`} alt="" width="900" height="1125" loading="lazy" />
+              <span class="more__name">{o.name}</span>
+              <span class="more__price">{sek(o.priceSek)}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Shell>
+
+<script>
+  import { add } from '../../scripts/cart';
+
+  document.addEventListener('astro:page-load', () => {
+  const btn = document.querySelector<HTMLButtonElement>('[data-add]');
+  btn?.addEventListener('click', () => {
+    const slug = btn.dataset.add!;
+    add(slug, 1);
+    const original = btn.textContent;
+    btn.textContent = 'Tillagd ✓';
+    setTimeout(() => {
+      btn.textContent = original;
+    }, 1400);
+  });
+  });
+</script>
+
+<style>
+  /* Top-aligned, not centred. Centring floated the copy into the middle of the
+     right half with no edge to sit against; starting it at the image's top edge
+     gives the text a line to hang off. Image column is wider so the text sits
+     closer to it rather than drifting toward the right margin. */
+  .pdp {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    align-items: start;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    padding: calc(var(--gutter) * 2 + 2rem) var(--gutter) clamp(3rem, 8vh, 5rem);
+  }
+
+  .pdp__frame {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #e2e1de;
+  }
+
+  .pdp__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .pdp__detail {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 40ch;
+  }
+
+  .pdp__eyebrow,
+  .pdp__fine,
+  .pdp__stock {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+    margin: 0;
+  }
+
+  .pdp__name {
+    margin: 0;
+    font-size: var(--t-name);
+    font-weight: 300;
+    letter-spacing: var(--track-name);
+    line-height: 1;
+  }
+
+  .pdp__summary {
+    margin: 0;
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+  }
+
+  .pdp__scene {
+    margin: 0;
+    font-size: var(--t-body);
+    line-height: 1.8;
+  }
+
+  .pdp__notes {
+    margin: 0;
+    display: grid;
+    gap: 0.4rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--lift-rule);
+  }
+
+  .pdp__notes dt {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .pdp__notes dd {
+    margin: 0;
+    font-size: var(--t-note);
+    line-height: 1.7;
+  }
+
+  .pdp__buy {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--lift-rule);
+  }
+
+  .pdp__price {
+    font-size: var(--t-lead);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pdp__stock[data-state='low'],
+  .pdp__stock[data-state='out'] {
+    color: var(--lift-ink);
+  }
+
+  .cta {
+    padding: 1.1rem 1.5rem;
+    font: inherit;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift);
+    background: var(--lift-ink);
+    border: 1px solid var(--lift-ink);
+    cursor: pointer;
+    transition: color 200ms ease-out, background-color 200ms ease-out;
+  }
+
+  .cta:hover:not(:disabled) {
+    color: var(--lift-ink);
+    background: transparent;
+  }
+
+  .cta:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  .more {
+    padding: 0 var(--gutter) clamp(4rem, 12vh, 7rem);
+  }
+
+  .more__title {
+    margin: 0 0 clamp(1.5rem, 4vh, 2rem);
+    padding-top: clamp(2rem, 5vh, 3rem);
+    border-top: 1px solid var(--lift-rule);
+    color: var(--lift-mid);
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    font-weight: 400;
+  }
+
+  .more__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: clamp(1rem, 2vw, 2rem);
+  }
+
+  .more__link {
+    display: grid;
+    gap: 0.5rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .more__link img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    background: #e2e1de;
+    transition: opacity 300ms ease-out;
+  }
+
+  .more__link:hover img {
+    opacity: 0.82;
+  }
+
+  .more__name {
+    font-size: var(--t-note);
+    font-weight: 500;
+  }
+
+  .more__price {
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 52rem) {
+    .pdp {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

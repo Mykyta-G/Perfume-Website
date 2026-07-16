@@ -1,0 +1,368 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import '../../styles/admin.css';
+import { catalogue, sek } from '../../data/house';
+
+const rows = [...catalogue].sort((a, b) => a.stock - b.stock);
+const units = catalogue.reduce((n, f) => n + f.stock, 0);
+const value = catalogue.reduce((n, f) => n + f.stock * f.priceSek, 0);
+---
+
+<Admin title="Lager" section="stock">
+  <header class="head">
+    <div>
+      <p class="kicker">Internt</p>
+      <h1 class="head__t">Lager</h1>
+    </div>
+    <div class="hd__act">
+      <p class="kicker">{units} enheter · {sek(value)}</p>
+      <button class="add-btn" type="button" data-new>+ Ny produkt</button>
+    </div>
+  </header>
+
+  <form class="new" data-newform hidden>
+    <h2 class="new__h">Ny produkt</h2>
+    <div class="new__f">
+      <label class="nf"><span>Namn</span><input type="text" placeholder="OUD" /></label>
+      <label class="nf"><span>Noter</span><input type="text" placeholder="oud · saffran · ros" /></label>
+      <label class="nf"><span>Pris (kr)</span><input type="text" inputmode="numeric" placeholder="1650" /></label>
+      <label class="nf"><span>Volym</span><input type="text" placeholder="50 ml" /></label>
+      <label class="nf"><span>Startsaldo</span><input type="text" inputmode="numeric" placeholder="24" /></label>
+      <label class="nf"><span>Bild</span><input type="file" accept="image/*" /></label>
+    </div>
+    <div class="new__a">
+      <button class="add-btn add-btn--solid" type="submit">Spara produkt</button>
+      <button class="add-btn" type="button" data-cancel>Avbryt</button>
+    </div>
+  </form>
+
+  <div class="scroll">
+    <table class="t2 stock-t">
+      <thead>
+        <tr>
+          <th>Produkt</th>
+          <th class="num">Pris</th>
+          <th>Saldo</th>
+          <th class="num">Lagervärde</th>
+          <th>Status</th>
+          <th>Utvald</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map((f) => (
+            <tr data-row={f.slug} data-price={f.priceSek}>
+              <th scope="row">
+                <div class="prod">
+                  <img src={`/img/${f.slug}.jpg`} alt="" width="900" height="1125" loading="lazy" />
+                  <span>
+                    <a href={`/f/${f.slug}/`}>{f.name}</a>
+                    <em>{f.volume}</em>
+                  </span>
+                </div>
+              </th>
+              <td class="num">{sek(f.priceSek)}</td>
+              <td>
+                {/*
+                  A native number input's spinner is a ~12px target you cannot
+                  hit on a phone. Real buttons: 44px, keyboard-reachable, and
+                  the value is still typable.
+                */}
+                <div class="step">
+                  <button type="button" data-step="-1" aria-label={`Minska ${f.name}`}>−</button>
+                  <input type="text" inputmode="numeric" value={f.stock} data-qty aria-label={`Saldo ${f.name}`} />
+                  <button type="button" data-step="1" aria-label={`Öka ${f.name}`}>+</button>
+                </div>
+              </td>
+              <td class="num" data-val>{sek(f.stock * f.priceSek)}</td>
+              <td>
+                <span class="tag" data-tag data-s={f.stock === 0 ? 'out' : f.stock <= 8 ? 'low' : 'ok'}>
+                  {f.stock === 0 ? 'Slut' : f.stock <= 8 ? 'Lågt' : 'I lager'}
+                </span>
+              </td>
+              <td>
+                {/* Exactly one product can hold the editorial slot, so this is
+                    a radio, not a checkbox — the control says "one of these". */}
+                <label class="sw">
+                  <input type="radio" name="featured" value={f.slug} checked={f.featured} data-feat />
+                  <span class="sw__track"><span class="sw__knob" /></span>
+                  <span class="u-sr">Visa {f.name} som utvald</span>
+                </label>
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p class="note">
+    Ändringar syns direkt men sparas ingenstans — siffrorna ligger i
+    <code>src/data/house.ts</code>. Riktig lagerhantering kräver en databas.
+  </p>
+</Admin>
+
+<script>
+  const kr = (n: number) => `${n.toLocaleString('sv-SE')} kr`;
+
+  const sync = (row: HTMLElement) => {
+    const input = row.querySelector<HTMLInputElement>('[data-qty]')!;
+    const price = Number(row.dataset.price);
+    const n = Math.max(0, parseInt(input.value, 10) || 0);
+    input.value = String(n);
+    row.querySelector('[data-val]')!.textContent = kr(n * price);
+    const tag = row.querySelector<HTMLElement>('[data-tag]')!;
+    tag.dataset.s = n === 0 ? 'out' : n <= 8 ? 'low' : 'ok';
+    tag.textContent = n === 0 ? 'Slut' : n <= 8 ? 'Lågt' : 'I lager';
+  };
+
+  document.addEventListener('astro:page-load', () => {
+    const form = document.querySelector<HTMLFormElement>('[data-newform]');
+    document.querySelector('[data-new]')?.addEventListener('click', () => {
+      if (form) form.hidden = false;
+      form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.querySelector('[data-cancel]')?.addEventListener('click', () => {
+      if (form) form.hidden = true;
+    });
+    form?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const b = form.querySelector<HTMLButtonElement>('[type="submit"]')!;
+      b.textContent = 'Demo — ingen databas kopplad';
+      b.disabled = true;
+    });
+
+    document.querySelectorAll<HTMLElement>('[data-row]').forEach((row) => {
+      row.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const input = row.querySelector<HTMLInputElement>('[data-qty]')!;
+          input.value = String(Math.max(0, (parseInt(input.value, 10) || 0) + Number(b.dataset.step)));
+          sync(row);
+        });
+      });
+      row.querySelector('[data-qty]')?.addEventListener('input', () => sync(row));
+    });
+  });
+</script>
+
+<style>
+  .hd__act {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .add-btn {
+    font: inherit;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    min-height: 2.75rem;
+    padding: 0 1.1rem;
+    background: transparent;
+    border: 1px solid var(--lift-ink);
+    color: var(--lift-ink);
+    cursor: pointer;
+    transition: background-color 180ms ease-out, color 180ms ease-out;
+  }
+
+  .add-btn:hover:not(:disabled) {
+    background: var(--lift-ink);
+    color: var(--lift);
+  }
+
+  .add-btn--solid {
+    background: var(--lift-ink);
+    color: var(--lift);
+  }
+
+  .add-btn--solid:hover:not(:disabled) {
+    background: transparent;
+    color: var(--lift-ink);
+  }
+
+  .add-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .new {
+    display: grid;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--lift-rule);
+  }
+
+  .new__h {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+    font-weight: 400;
+  }
+
+  .new__f {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1rem;
+  }
+
+  .nf {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .nf span {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .nf input {
+    font: inherit;
+    font-size: var(--t-note);
+    padding: 0.75rem;
+    border: 1px solid var(--lift-rule);
+    background: transparent;
+    color: inherit;
+  }
+
+  .new__a {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .prod {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .prod img {
+    flex: none;
+    width: 2.5rem;
+    height: 3.125rem;
+    object-fit: cover;
+    background: #e2e1de;
+  }
+
+  .prod span {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .prod a {
+    color: inherit;
+    font-weight: 500;
+    text-decoration: none;
+    letter-spacing: var(--track-micro);
+  }
+
+  .prod em {
+    font-style: normal;
+    font-size: var(--t-micro);
+    color: var(--lift-mid);
+  }
+
+  .step {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--lift-rule);
+  }
+
+  .step button {
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    width: 2.75rem;
+    min-height: 2.75rem;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 140ms ease-out;
+  }
+
+  .step button:hover {
+    background: #e6e5e2;
+  }
+
+  .step input {
+    font: inherit;
+    font-size: var(--t-note);
+    width: 3.25rem;
+    text-align: center;
+    border: 0;
+    border-inline: 1px solid var(--lift-rule);
+    background: transparent;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stock-t td,
+  .stock-t th {
+    padding-block: 0.6rem;
+  }
+
+  .sw {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+
+  .sw input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .sw__track {
+    width: 2.5rem;
+    height: 1.4rem;
+    border-radius: 999px;
+    background: var(--lift-rule);
+    display: flex;
+    align-items: center;
+    padding: 0.15rem;
+    transition: background-color 200ms ease-out;
+  }
+
+  .sw__knob {
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 999px;
+    background: var(--lift);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sw input:checked + .sw__track {
+    background: var(--lift-ink);
+  }
+
+  .sw input:checked + .sw__track .sw__knob {
+    transform: translateX(1.1rem);
+  }
+
+  .sw input:focus-visible + .sw__track {
+    outline: 2px solid var(--lift-ink);
+    outline-offset: 2px;
+  }
+
+  .note {
+    margin: 1.5rem 0 0;
+    max-width: 58ch;
+    font-size: var(--t-note);
+    line-height: 1.7;
+    color: var(--lift-mid);
+  }
+
+  .note code {
+    font-family: inherit;
+    border-bottom: 1px solid var(--lift-rule);
+  }
+</style>

@@ -1,0 +1,17 @@
+# Cloudflare Workers Static Assets.
+#
+# The whole site is static, so there is no Worker script and no adapter —
+# Cloudflare just serves ./dist. Requests to static assets are free and
+# unlimited on the Free plan, with no egress charge, which is why this
+# costs nothing to run.
+#
+# Limits that actually bind here (verified against Cloudflare's docs):
+#   - 25 MiB per file  -> no 4K video as a static asset, ever
+#   - 20,000 files on Free
+
+name = "mise-demo"
+compatibility_date = "2026-07-01"
+
+[assets]
+directory = "./dist"
+not_found_handling = "404-page"

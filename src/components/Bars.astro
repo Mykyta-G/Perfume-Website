@@ -1,0 +1,78 @@
+---
+/*
+  Bar chart, inline SVG, no library. Monochrome: one ink fill, the newest bar
+  solid and the rest at 45% — value is encoded by height, not by colour, so it
+  survives the brief and works for anyone who can't distinguish hues.
+*/
+interface Props {
+  data: { d: string; orders: number; sek: number }[];
+  metric?: 'orders' | 'sek';
+  height?: number;
+}
+
+const { data, metric = 'sek', height = 180 } = Astro.props;
+
+const W = 720;
+const H = height;
+const PAD_B = 22;
+const max = Math.max(...data.map((r) => r[metric]));
+const bw = W / data.length;
+const kr = (n: number) => n.toLocaleString('sv-SE');
+---
+
+<figure class="chart">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Senaste ${data.length} dagarna`} preserveAspectRatio="none">
+    {
+      data.map((r, i) => {
+        const h = Math.max(2, ((H - PAD_B) * r[metric]) / max);
+        const last = i === data.length - 1;
+        return (
+          <g>
+            <rect
+              x={i * bw + bw * 0.18}
+              y={H - PAD_B - h}
+              width={bw * 0.64}
+              height={h}
+              fill="currentColor"
+              opacity={last ? 1 : 0.45}
+            >
+              <title>{`${r.d} — ${metric === 'sek' ? kr(r.sek) + ' kr' : r.orders + ' order'}`}</title>
+            </rect>
+          </g>
+        );
+      })
+    }
+    <line x1="0" y1={H - PAD_B} x2={W} y2={H - PAD_B} stroke="currentColor" stroke-width="1" opacity="0.2" />
+  </svg>
+  <ul class="chart__x">
+    {data.map((r, i) => <li class={i % 2 ? 'is-hidden' : ''}>{r.d}</li>)}
+  </ul>
+</figure>
+
+<style>
+  .chart {
+    margin: 0;
+    color: var(--lift-ink);
+  }
+
+  .chart svg {
+    width: 100%;
+    height: v-bind('height + "px"');
+    display: block;
+  }
+
+  .chart__x {
+    list-style: none;
+    margin: 0.4rem 0 0;
+    padding: 0;
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--t-micro);
+    color: var(--lift-mid);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart__x .is-hidden {
+    visibility: hidden;
+  }
+</style>

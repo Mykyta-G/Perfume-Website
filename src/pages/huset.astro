@@ -1,0 +1,349 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { house, catalogue, sek } from '../data/house';
+
+/*
+  He resells. So the story is CURATION, not craft — what gets in and what
+  doesn't. That is a real position and it's the only honest one available.
+  Nothing on this page may imply he composes or bottles anything.
+*/
+const rules = [
+  {
+    n: '01',
+    h: 'Vi bär den först',
+    p: 'Ingen doft går in i sortimentet förrän någon av oss burit den en hel dag. Inte en remsa i butik — en dag, på hud, i Stockholm i november.',
+  },
+  {
+    n: '02',
+    h: 'Fem, inte femhundra',
+    p: 'De flesta butiker mäts i bredd. Vi mäter i vad vi kan svara på. Fem dofter är vad två personer kan kunna utantill.',
+  },
+  {
+    n: '03',
+    h: 'Vi säger vad det är',
+    p: 'Vi tillverkar ingenting. Vi väljer, importerar och skickar. Den som vill ha en historia om destillerier får leta någon annanstans.',
+  },
+];
+
+const facts = [
+  { k: 'Sortiment', v: `${catalogue.length} dofter` },
+  { k: 'Ort', v: house.origin },
+  { k: 'Sedan', v: '2024' },
+  { k: 'Frakt', v: '1–2 dagar' },
+];
+---
+
+<Shell title={`Huset — ${house.name}`} description={house.position} tone="dark">
+  <section class="top">
+    <div class="top__l">
+      <p class="kick">Huset</p>
+      <h1 class="top__t">Vi gör dem inte.<br />Vi väljer dem.</h1>
+      <p class="top__p">{house.position}</p>
+    </div>
+    <dl class="top__r">
+      {
+        facts.map((f) => (
+          <div class="tf">
+            <dt>{f.k}</dt>
+            <dd>{f.v}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <section class="lift rules">
+    <h2 class="rules__t">Tre regler</h2>
+    <ol class="rl">
+      {
+        rules.map((r) => (
+          <li class="rl__i">
+            <span class="rl__n">{r.n}</span>
+            <h3 class="rl__h">{r.h}</h3>
+            <p class="rl__p">{r.p}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <a class="shelf-cta" href="/doft/">
+      <span>Se sortimentet</span>
+      <em>{catalogue.length} dofter</em>
+      <span class="shelf-cta__a" aria-hidden="true">→</span>
+    </a>
+  </section>
+</Shell>
+
+<style>
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: end;
+    gap: clamp(2rem, 6vw, 5rem);
+    padding: calc(var(--gutter) + 5rem) var(--gutter) clamp(2.5rem, 6vh, 4rem);
+  }
+
+  .top__l {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  /* Fills the half that was empty. Facts, not filler. */
+  .top__r {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+  }
+
+  .tf {
+    background: var(--ink);
+    padding: 1.15rem 1.25rem;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .tf dt {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .tf dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 300;
+    color: var(--paper);
+  }
+
+  .kick {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--mid);
+  }
+
+  .top__t {
+    margin: 0;
+    font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--paper);
+  }
+
+  .top__p {
+    margin: 0;
+    max-width: 46ch;
+    font-size: var(--t-lead);
+    line-height: 1.7;
+    color: var(--mid);
+  }
+
+  /* Huset argues the position; /doft/ sells the products. One link between
+     them beats printing the same grid on both pages. */
+  .shelf-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--lift);
+    background: var(--lift-ink);
+    border: 1px solid var(--lift-ink);
+    transition: background-color 220ms ease-out, color 220ms ease-out;
+  }
+
+  .shelf-cta:hover {
+    background: transparent;
+    color: var(--lift-ink);
+  }
+
+  .shelf-cta em {
+    font-style: normal;
+    opacity: 0.6;
+  }
+
+  .shelf-cta__a {
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .shelf-cta:hover .shelf-cta__a {
+    transform: translateX(5px);
+  }
+
+  .shelf {
+    padding: clamp(3rem, 8vh, 5rem) var(--gutter) clamp(2rem, 5vh, 3rem);
+  }
+
+  .shelf__t {
+    margin: 0 0 clamp(1.5rem, 4vh, 2.5rem);
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--lift-rule);
+    font-size: var(--t-lead);
+    font-weight: 400;
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+  }
+
+  /* An actual product grid: framed cards with the meta underneath, the way a
+     shop reads. Edge-to-edge bleed with captions floated on top looked like a
+     lookbook, not something you can buy. */
+  .sgrid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+  }
+
+  @media (min-width: 46rem) {
+    .sgrid {
+      grid-template-columns: repeat(5, 1fr);
+    }
+  }
+
+  .sc {
+    display: grid;
+    gap: 0.75rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .sc__f {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #e2e1de;
+  }
+
+  .sc__f img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.02);
+    transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sc:hover img {
+    transform: scale(1.06);
+  }
+
+  .sc__n {
+    margin: 0;
+    font-size: var(--t-body);
+    font-weight: 500;
+    letter-spacing: var(--track-micro);
+  }
+
+  .sc__s {
+    margin: 0;
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+  }
+
+  .sc__p {
+    margin: 0;
+    font-size: var(--t-note);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rules {
+    padding: clamp(4rem, 12vh, 7rem) var(--gutter);
+  }
+
+  .rules__t {
+    margin: 0 0 clamp(2rem, 5vh, 3rem);
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--lift-rule);
+    font-size: var(--t-lead);
+    font-weight: 400;
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+  }
+
+  .rl {
+    list-style: none;
+    margin: 0 0 clamp(3rem, 8vh, 5rem);
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  .rl__i {
+    display: grid;
+    gap: 0.7rem;
+    align-content: start;
+  }
+
+  .rl__n {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    color: var(--lift-mid);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rl__h {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 400;
+  }
+
+  .rl__p {
+    margin: 0;
+    font-size: var(--t-note);
+    line-height: 1.8;
+    color: var(--lift-mid);
+  }
+
+  .facts {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1px;
+    background: var(--lift-rule);
+    border: 1px solid var(--lift-rule);
+  }
+
+  .fact {
+    background: var(--lift);
+    padding: 1.1rem 1.25rem;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .fact dt {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .fact dd {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 300;
+  }
+
+  @media (max-width: 64rem) {
+    .top {
+      grid-template-columns: 1fr;
+      align-items: start;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .strip {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>

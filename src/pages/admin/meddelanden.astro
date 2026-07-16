@@ -1,0 +1,223 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import '../../styles/admin.css';
+import { messages } from '../../data/ops';
+
+const unread = messages.filter((m) => m.unread).length;
+---
+
+<Admin title="Meddelanden" section="inbox">
+  <header class="head">
+    <div>
+      <p class="kicker">Internt</p>
+      <h1 class="head__t">Meddelanden</h1>
+    </div>
+    <p class="kicker">{unread} olästa · attrapp</p>
+  </header>
+
+  <div class="inbox">
+    <ul class="threads">
+      {
+        messages.map((m, i) => (
+          <li>
+            <button class="thread" type="button" data-open={i} aria-current={i === 0 ? 'true' : undefined}>
+              <span class="thread__top">
+                <span class="thread__from">{m.from}</span>
+                {m.unread && <span class="thread__dot" aria-label="Oläst" />}
+              </span>
+              <span class="thread__sub">{m.subject}</span>
+              <span class="thread__at">{m.at}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ul>
+
+    <section class="reader">
+      {
+        messages.map((m, i) => (
+          <article class="msg" data-msg={i} hidden={i !== 0}>
+            <header class="msg__h">
+              <h2 class="msg__sub">{m.subject}</h2>
+              <p class="msg__meta">{m.from} · {m.at}</p>
+            </header>
+            <p class="msg__body">{m.body}</p>
+            <div class="msg__reply">
+              <label class="u-sr" for={`r${i}`}>Svar</label>
+              <textarea id={`r${i}`} rows="4" placeholder="Skriv ett svar…"></textarea>
+              <button type="button" data-send>Skicka</button>
+            </div>
+          </article>
+        ))
+      }
+    </section>
+  </div>
+</Admin>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const threads = document.querySelectorAll<HTMLButtonElement>('[data-open]');
+    threads.forEach((t) => {
+      t.addEventListener('click', () => {
+        const i = t.dataset.open;
+        threads.forEach((x) => x.removeAttribute('aria-current'));
+        t.setAttribute('aria-current', 'true');
+        t.querySelector('.thread__dot')?.remove();
+        document.querySelectorAll<HTMLElement>('[data-msg]').forEach((m) => {
+          m.hidden = m.dataset.msg !== i;
+        });
+      });
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-send]').forEach((b) => {
+      b.addEventListener('click', () => {
+        b.textContent = 'Demo — ingen e-post kopplad';
+        b.disabled = true;
+      });
+    });
+  });
+</script>
+
+<style>
+  .inbox {
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    border: 1px solid var(--lift-rule);
+    min-height: 28rem;
+  }
+
+  .threads {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-right: 1px solid var(--lift-rule);
+  }
+
+  .thread {
+    display: grid;
+    gap: 0.25rem;
+    width: 100%;
+    /* Whole row is the target, not a chevron. */
+    min-height: 4.25rem;
+    padding: 0.85rem 1rem;
+    font: inherit;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--lift-rule);
+    border-left: 2px solid transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .thread:hover {
+    background: #e8e7e4;
+  }
+
+  .thread[aria-current='true'] {
+    background: #e8e7e4;
+    border-left-color: var(--lift-ink);
+  }
+
+  .thread__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .thread__from {
+    font-size: var(--t-note);
+    font-weight: 500;
+  }
+
+  .thread__dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 999px;
+    background: var(--lift-ink);
+    flex: none;
+  }
+
+  .thread__sub,
+  .thread__at {
+    font-size: var(--t-micro);
+    color: var(--lift-mid);
+  }
+
+  .reader {
+    padding: 1.5rem;
+  }
+
+  .msg__h {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--lift-rule);
+    margin-bottom: 1.25rem;
+  }
+
+  .msg__sub {
+    margin: 0 0 0.3rem;
+    font-size: 1.15rem;
+    font-weight: 400;
+  }
+
+  .msg__meta {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .msg__body {
+    margin: 0 0 1.5rem;
+    max-width: 60ch;
+    font-size: var(--t-note);
+    line-height: 1.8;
+  }
+
+  .msg__reply {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    max-width: 44rem;
+  }
+
+  .msg__reply textarea {
+    font: inherit;
+    font-size: var(--t-note);
+    width: 100%;
+    padding: 0.85rem;
+    border: 1px solid var(--lift-rule);
+    background: transparent;
+    color: inherit;
+    resize: vertical;
+  }
+
+  .msg__reply button {
+    font: inherit;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    min-height: 2.75rem;
+    padding: 0 1.4rem;
+    background: var(--lift-ink);
+    color: var(--lift);
+    border: 1px solid var(--lift-ink);
+    cursor: pointer;
+  }
+
+  .msg__reply button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  @media (max-width: 60rem) {
+    .inbox {
+      grid-template-columns: 1fr;
+    }
+    .threads {
+      border-right: 0;
+      border-bottom: 1px solid var(--lift-rule);
+    }
+  }
+</style>

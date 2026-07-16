@@ -1,0 +1,311 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { catalogue, sek } from '../data/house';
+---
+
+<Shell title="Varukorg — Perfumes of Sweden" description="Din varukorg" tone="light">
+  <section class="lift wrap">
+    <h1 class="wrap__title">Varukorg</h1>
+
+    <div class="cart" data-cart hidden>
+      <ul class="lines" data-lines></ul>
+
+      <aside class="sum">
+        <div class="sum__row">
+          <span>Delsumma</span>
+          <span data-subtotal>0 kr</span>
+        </div>
+        <div class="sum__row">
+          <span>Frakt</span>
+          <span data-ship>—</span>
+        </div>
+        <div class="sum__row sum__row--fine">
+          <span>Varav moms (25%)</span>
+          <span data-vat>0 kr</span>
+        </div>
+        <div class="sum__row sum__row--total">
+          <span>Att betala</span>
+          <span data-total>0 kr</span>
+        </div>
+        <a class="btn btn--solid" href="/checkout/">Till kassan</a>
+        <p class="sum__fine">Fri frakt över 800 kr · 14 dagars ångerrätt</p>
+      </aside>
+    </div>
+
+    <div class="empty" data-empty hidden>
+      <p>Varukorgen är tom.</p>
+      <a class="btn" href="/doft/">Se doften</a>
+    </div>
+  </section>
+</Shell>
+
+<script>
+  // NOT define:vars — that forces the script inline and non-module, so these
+  // imports would throw "Cannot use import statement outside a module".
+  // The catalogue is static data, so importing it here bundles cleanly.
+  import { read, setQty, remove } from '../scripts/cart';
+  import { catalogue } from '../data/house';
+
+  const FREE_SHIP = 800;
+  const SHIP = 59;
+  const kr = (n) => `${n.toLocaleString('sv-SE')} kr`;
+  const find = (slug) => catalogue.find((f) => f.slug === slug);
+
+  const el = {
+    cart: document.querySelector('[data-cart]'),
+    empty: document.querySelector('[data-empty]'),
+    lines: document.querySelector('[data-lines]'),
+  };
+
+  function paint() {
+    const lines = read().filter((l) => find(l.slug));
+    el.cart.hidden = lines.length === 0;
+    el.empty.hidden = lines.length !== 0;
+    if (!lines.length) return;
+
+    el.lines.innerHTML = lines
+      .map((l) => {
+        const f = find(l.slug);
+        return `
+        <li class="line">
+          <a class="line__thumb" href="/f/${f.slug}/">
+            <img src="/img/${f.slug}.jpg" alt="" width="900" height="1125" loading="lazy">
+          </a>
+          <div class="line__meta">
+            <a class="line__name" href="/f/${f.slug}/">${f.name}</a>
+            <p class="line__sub">${f.summary}</p>
+            <p class="line__sub">${f.concentration} · ${f.volume}</p>
+          </div>
+          <div class="line__qty">
+            <button type="button" data-dec="${f.slug}" aria-label="Minska antal">−</button>
+            <span>${l.qty}</span>
+            <button type="button" data-inc="${f.slug}" aria-label="Öka antal">+</button>
+          </div>
+          <div class="line__price">${kr(f.priceSek * l.qty)}</div>
+          <button class="line__x" type="button" data-rm="${f.slug}" aria-label="Ta bort ${f.name}">×</button>
+        </li>`;
+      })
+      .join('');
+
+    const subtotal = lines.reduce((n, l) => n + find(l.slug).priceSek * l.qty, 0);
+    const ship = subtotal >= FREE_SHIP ? 0 : SHIP;
+    const total = subtotal + ship;
+    // Swedish prices are VAT-inclusive by law, so VAT is extracted, not added.
+    const vat = Math.round(total - total / 1.25);
+
+    document.querySelector('[data-subtotal]').textContent = kr(subtotal);
+    document.querySelector('[data-ship]').textContent = ship === 0 ? 'Fri' : kr(ship);
+    document.querySelector('[data-vat]').textContent = kr(vat);
+    document.querySelector('[data-total]').textContent = kr(total);
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!(t instanceof HTMLElement)) return;
+    const inc = t.dataset.inc, dec = t.dataset.dec, rm = t.dataset.rm;
+    if (inc) setQty(inc, (read().find((l) => l.slug === inc)?.qty ?? 0) + 1);
+    if (dec) setQty(dec, (read().find((l) => l.slug === dec)?.qty ?? 0) - 1);
+    if (rm) remove(rm);
+  });
+
+  document.addEventListener('cart:change', paint);
+  paint();
+</script>
+
+<style is:global>
+  /* is:global is load-bearing here, not laziness: the rows are injected with
+     innerHTML at runtime and therefore carry no Astro scope attribute.
+     Everything below is namespaced under .cart / .wrap to stay contained. */
+  .wrap {
+    min-height: 70svh;
+    padding: calc(var(--gutter) * 2 + 2rem) var(--gutter) clamp(4rem, 10vh, 7rem);
+  }
+
+  .wrap__title {
+    margin: 0 0 clamp(2rem, 5vh, 3rem);
+    font-size: var(--t-lead);
+    font-weight: 400;
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--lift-rule);
+  }
+
+  .cart {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+  }
+
+  .lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+
+  .line {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--lift-rule);
+  }
+
+  /* Explicit height, not aspect-ratio: the HTML height="1125" attribute is a
+     presentational hint that maps to CSS height and wins over aspect-ratio. */
+  .line__thumb img {
+    width: 5rem;
+    height: 6.25rem;
+    object-fit: cover;
+    background: #e2e1de;
+  }
+
+  .line__meta {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .line__name {
+    font-size: var(--t-body);
+    font-weight: 500;
+    letter-spacing: var(--track-micro);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .line__sub {
+    margin: 0;
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+  }
+
+  .line__qty {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid var(--lift-rule);
+    padding: 0.4rem 0.6rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .line__qty button {
+    font: inherit;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: inherit;
+    padding: 0 0.25rem;
+    line-height: 1;
+  }
+
+  .line__price {
+    font-variant-numeric: tabular-nums;
+    min-width: 6ch;
+    text-align: right;
+  }
+
+  .line__x {
+    font: inherit;
+    font-size: 1.1rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: var(--lift-mid);
+    line-height: 1;
+  }
+
+  .line__x:hover {
+    color: var(--lift-ink);
+  }
+
+  .sum {
+    display: grid;
+    gap: 0.6rem;
+    padding: 1.5rem;
+    border: 1px solid var(--lift-rule);
+    position: sticky;
+    top: 6rem;
+  }
+
+  .sum__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: var(--t-note);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sum__row--fine {
+    color: var(--lift-mid);
+    font-size: var(--t-micro);
+  }
+
+  .sum__row--total {
+    margin-top: 0.6rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--lift-rule);
+    font-size: var(--t-body);
+    font-weight: 500;
+  }
+
+  .sum__fine {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .btn {
+    display: block;
+    margin-top: 0.6rem;
+    padding: 1rem 1.5rem;
+    text-align: center;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid currentColor;
+    transition: color 200ms ease-out, background-color 200ms ease-out;
+  }
+
+  .btn--solid {
+    background: var(--lift-ink);
+    color: var(--lift);
+    border-color: var(--lift-ink);
+  }
+
+  .btn--solid:hover {
+    background: transparent;
+    color: var(--lift-ink);
+  }
+
+  .empty {
+    display: grid;
+    gap: 1.5rem;
+    justify-items: start;
+    color: var(--lift-mid);
+  }
+
+  .empty .btn {
+    color: var(--lift-ink);
+  }
+
+  @media (max-width: 56rem) {
+    .cart {
+      grid-template-columns: 1fr;
+    }
+    .line {
+      grid-template-columns: 4rem minmax(0, 1fr) auto;
+      row-gap: 0.75rem;
+    }
+    .line__price,
+    .line__x {
+      grid-row: 2;
+    }
+  }
+</style>

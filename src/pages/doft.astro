@@ -1,0 +1,425 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { house, catalogue, sek, stockState } from '../data/house';
+
+const inStock = catalogue.filter((f) => f.stock > 0).length;
+const PAGE = 3;
+---
+
+<Shell title={`Produkter — ${house.name}`} description="Hela sortimentet" tone="light">
+  <section class="lift wrap">
+    <header class="hd">
+      <div>
+        <p class="kick">Sortiment</p>
+        <h1 class="hd__t">Produkter</h1>
+      </div>
+      <p class="kick">{inStock} av {catalogue.length} i lager · 50 ml · Fri frakt över 800 kr</p>
+    </header>
+
+    <div class="cols">
+      <div class="results">
+        <ul class="grid" data-grid>
+          {
+            catalogue.map((f, i) => (
+              <li
+                data-card
+                data-i={i}
+                data-hay={`${f.name} ${f.summary} ${f.notes.join(' ')} ${f.concentration}`.toLowerCase()}
+                hidden={i >= PAGE}
+              >
+                <a class="c" href={`/f/${f.slug}/`}>
+                  <div class="c__f">
+                    <img src={`/img/${f.slug}.jpg`} alt="" width="900" height="1125" loading="lazy" decoding="async" />
+                    {f.stock === 0 && <span class="c__flag">Slutsåld</span>}
+                  </div>
+                  <div class="c__m">
+                    <h2 class="c__n">{f.name}</h2>
+                    <p class="c__s">{f.summary}</p>
+                    <p class="c__p">
+                      {sek(f.priceSek)}
+                      {f.stock > 0 && f.stock <= 8 && <em>{stockState(f.stock)}</em>}
+                    </p>
+                  </div>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <p class="none" data-none hidden>Inga träffar. Prova en not, t.ex. <em>vetiver</em>.</p>
+
+        <button class="more" type="button" data-more>
+          Visa fler <span data-rest></span>
+        </button>
+      </div>
+
+      <aside class="side">
+        <label class="q">
+          <span class="q__l">Sök</span>
+          <input type="search" placeholder="vetiver, rök, citrus…" data-q autocomplete="off" />
+        </label>
+        <p class="q__h">Söker på namn och noter. Stavfel går bra.</p>
+
+        <fieldset class="filt">
+          <legend>Noter</legend>
+          <div class="chips" data-chips></div>
+        </fieldset>
+
+        <button class="clear" type="button" data-clear hidden>Rensa</button>
+      </aside>
+    </div>
+  </section>
+</Shell>
+
+<script define:vars={{ PAGE }}>
+  const cards = [...document.querySelectorAll('[data-card]')];
+  const q = document.querySelector('[data-q]');
+  const more = document.querySelector('[data-more]');
+  const rest = document.querySelector('[data-rest]');
+  const none = document.querySelector('[data-none]');
+  const chips = document.querySelector('[data-chips]');
+  const clear = document.querySelector('[data-clear]');
+
+  let shown = PAGE;
+  let active = new Set();
+
+  // Build note chips from what's actually in the catalogue — no hand-kept list
+  // to drift out of sync when a product changes.
+  const notes = [...new Set(cards.flatMap((c) => c.dataset.hay.split(' ')))]
+    .filter((w) => w.length > 3 && !/^\d/.test(w))
+    .sort()
+    .slice(0, 14);
+  chips.innerHTML = notes.map((n) => `<button type="button" class="chip" data-n="${n}">${n}</button>`).join('');
+
+  /*
+    Forgiving match: exact substring, else Levenshtein <= 2 against any word.
+    "vetivr" and "sandelwood" should still find things — a shop search that
+    punishes a typo just looks broken.
+  */
+  const lev = (a, b) => {
+    const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 0; j <= b.length; j++) m[0][j] = j;
+    for (let i = 1; i <= a.length; i++)
+      for (let j = 1; j <= b.length; j++)
+        m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return m[a.length][b.length];
+  };
+
+  const hit = (hay, term) => {
+    if (!term) return true;
+    if (hay.includes(term)) return true;
+    return hay.split(/\s+/).some((w) => w.length > 2 && lev(w, term) <= (term.length > 5 ? 2 : 1));
+  };
+
+  function paint() {
+    const term = (q.value || '').trim().toLowerCase();
+    const matched = cards.filter(
+      (c) => hit(c.dataset.hay, term) && [...active].every((n) => c.dataset.hay.includes(n)),
+    );
+    const filtering = term !== '' || active.size > 0;
+
+    cards.forEach((c) => (c.hidden = true));
+    // While filtering, show every hit — paging through a filtered set is a
+    // second obstacle on top of the one the user is already solving.
+    matched.slice(0, filtering ? matched.length : shown).forEach((c) => (c.hidden = false));
+
+    none.hidden = matched.length !== 0;
+    const left = matched.length - shown;
+    more.hidden = filtering || left <= 0;
+    rest.textContent = left > 0 ? `(${left})` : '';
+    clear.hidden = !filtering;
+  }
+
+  more.addEventListener('click', () => {
+    shown += PAGE;
+    paint();
+  });
+  q.addEventListener('input', paint);
+  chips.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-n]');
+    if (!b) return;
+    const n = b.dataset.n;
+    active.has(n) ? active.delete(n) : active.add(n);
+    b.classList.toggle('is-on', active.has(n));
+    paint();
+  });
+  clear.addEventListener('click', () => {
+    q.value = '';
+    active.clear();
+    chips.querySelectorAll('.is-on').forEach((c) => c.classList.remove('is-on'));
+    paint();
+  });
+
+  paint();
+</script>
+
+<style is:global>
+  /* is:global — the chips are injected with innerHTML and never receive
+     Astro's scope attribute, so scoped rules would silently not apply. */
+  .wrap {
+    min-height: 90svh;
+    padding: calc(var(--gutter) + 5rem) var(--gutter) clamp(4rem, 12vh, 7rem);
+  }
+
+  .hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-bottom: clamp(1.25rem, 3vh, 2rem);
+    border-bottom: 1px solid var(--lift-rule);
+  }
+
+  .kick {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .hd__t {
+    margin: 0.3rem 0 0;
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    font-weight: 300;
+    letter-spacing: var(--track-name);
+    line-height: 1;
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    padding-top: clamp(1.75rem, 4vh, 2.5rem);
+    align-items: start;
+  }
+
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+  }
+
+  .c {
+    display: grid;
+    gap: 0.75rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .c__f {
+    position: relative;
+    overflow: hidden;
+    background: #e2e1de;
+    aspect-ratio: 4 / 5;
+  }
+
+  .c__f img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.02);
+    transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .c:hover img {
+    transform: scale(1.06);
+  }
+
+  .c__flag {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 0.45rem;
+    text-align: center;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    background: color-mix(in srgb, var(--lift-ink) 82%, transparent);
+    color: var(--lift);
+  }
+
+  .c__m {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .c__n {
+    margin: 0;
+    font-size: var(--t-body);
+    font-weight: 500;
+    letter-spacing: var(--track-micro);
+  }
+
+  .c__s,
+  .c__p {
+    margin: 0;
+    font-size: var(--t-note);
+  }
+
+  .c__s {
+    color: var(--lift-mid);
+  }
+
+  .c__p {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .c__p em {
+    font-style: normal;
+    font-size: var(--t-micro);
+    color: var(--lift-mid);
+  }
+
+  .none {
+    margin: 2rem 0 0;
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+  }
+
+  .none em {
+    font-style: normal;
+    border-bottom: 1px solid var(--lift-rule);
+  }
+
+  .more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    margin-top: clamp(1.75rem, 4vh, 2.5rem);
+    min-height: 3.25rem;
+    font: inherit;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--lift-ink);
+    color: var(--lift-ink);
+    cursor: pointer;
+    transition: background-color 200ms ease-out, color 200ms ease-out;
+  }
+
+  .more:hover {
+    background: var(--lift-ink);
+    color: var(--lift);
+  }
+
+  .side {
+    display: grid;
+    gap: 1rem;
+    position: sticky;
+    top: 6rem;
+  }
+
+  .q {
+    display: grid;
+    gap: 0.4rem;
+  }
+
+  .q__l {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .q input {
+    font: inherit;
+    font-size: var(--t-note);
+    padding: 0.85rem 0.9rem;
+    border: 1px solid var(--lift-rule);
+    background: transparent;
+    color: inherit;
+  }
+
+  .q input:focus-visible {
+    outline: 1px solid var(--lift-ink);
+    outline-offset: -2px;
+  }
+
+  .q__h {
+    margin: 0;
+    font-size: var(--t-micro);
+    line-height: 1.6;
+    color: var(--lift-mid);
+  }
+
+  .filt {
+    border: 0;
+    border-top: 1px solid var(--lift-rule);
+    margin: 0.5rem 0 0;
+    padding: 1.25rem 0 0;
+  }
+
+  .filt legend {
+    padding: 0 0.6rem 0 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .chip {
+    font: inherit;
+    font-size: var(--t-micro);
+    padding: 0.4rem 0.65rem;
+    background: transparent;
+    border: 1px solid var(--lift-rule);
+    color: var(--lift-mid);
+    cursor: pointer;
+    transition: border-color 160ms ease-out, color 160ms ease-out;
+  }
+
+  .chip:hover {
+    border-color: var(--lift-ink);
+    color: var(--lift-ink);
+  }
+
+  .chip.is-on {
+    background: var(--lift-ink);
+    border-color: var(--lift-ink);
+    color: var(--lift);
+  }
+
+  .clear {
+    font: inherit;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    justify-self: start;
+    padding: 0.5rem 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--lift-rule);
+    color: var(--lift-mid);
+    cursor: pointer;
+  }
+
+  .clear:hover {
+    color: var(--lift-ink);
+  }
+
+  @media (max-width: 56rem) {
+    .cols {
+      grid-template-columns: 1fr;
+    }
+    .side {
+      position: static;
+      order: -1;
+    }
+  }
+</style>

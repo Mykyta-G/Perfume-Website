@@ -1,0 +1,152 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Bars from '../../components/Bars.astro';
+import '../../styles/admin.css';
+import { catalogue, sek } from '../../data/house';
+import { daily, orders, messages } from '../../data/ops';
+
+const rev14 = daily.reduce((n, d) => n + d.sek, 0);
+const ord14 = daily.reduce((n, d) => n + d.orders, 0);
+const aov = Math.round(rev14 / ord14);
+const stockValue = catalogue.reduce((n, f) => n + f.stock * f.priceSek, 0);
+const needs = catalogue.filter((f) => f.stock <= 8).length;
+const unread = messages.filter((m) => m.unread).length;
+
+// Last 7 vs the 7 before — a number without a comparison is decoration.
+const half = daily.length / 2;
+const prev = daily.slice(0, half).reduce((n, d) => n + d.sek, 0);
+const curr = daily.slice(half).reduce((n, d) => n + d.sek, 0);
+const delta = Math.round(((curr - prev) / prev) * 100);
+---
+
+<Admin title="Översikt" section="overview">
+  <header class="head">
+    <div>
+      <p class="kicker">Internt</p>
+      <h1 class="head__t">Översikt</h1>
+    </div>
+    <p class="kicker">Senaste 14 dagarna · attrapp</p>
+  </header>
+
+  <ul class="cards">
+    <li class="card2">
+      <span class="card2__k">Omsättning</span>
+      <span class="card2__v">{sek(rev14)}</span>
+      <span class="card2__d">{delta > 0 ? '+' : ''}{delta}% mot förra veckan</span>
+    </li>
+    <li class="card2">
+      <span class="card2__k">Order</span>
+      <span class="card2__v">{ord14}</span>
+      <span class="card2__d">{(ord14 / 14).toFixed(1)} per dag</span>
+    </li>
+    <li class="card2">
+      <span class="card2__k">Snittorder</span>
+      <span class="card2__v">{sek(aov)}</span>
+      <span class="card2__d">Fri frakt över 800 kr</span>
+    </li>
+    <li class="card2">
+      <span class="card2__k">Lagervärde</span>
+      <span class="card2__v">{sek(stockValue)}</span>
+      <span class="card2__d">{needs} artiklar kräver åtgärd</span>
+    </li>
+  </ul>
+
+  <section class="panel2">
+    <h2 class="panel2__h">Omsättning per dag</h2>
+    <Bars data={daily} metric="sek" />
+  </section>
+
+  <div class="split">
+    <section class="panel2">
+      <h2 class="panel2__h">Senaste order</h2>
+      <div class="scroll">
+        <table class="t2">
+          <thead>
+            <tr><th>Order</th><th>Kund</th><th>Betalning</th><th class="num">Summa</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {
+              orders.slice(0, 5).map((o) => (
+                <tr>
+                  <td>{o.id}</td>
+                  <td>{o.who}</td>
+                  <td>{o.pay}</td>
+                  <td class="num">{sek(o.sek)}</td>
+                  <td><span class="tag" data-s={o.state}>{o.state}</span></td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel2">
+      <h2 class="panel2__h">Meddelanden · {unread} olästa</h2>
+      <ul class="mlist">
+        {
+          messages.slice(0, 3).map((m) => (
+            <li class="mlist__i">
+              <a href="/admin/meddelanden/">
+                <span class="mlist__f">{m.from}</span>
+                <span class="mlist__s">{m.subject}</span>
+                <span class="mlist__a">{m.at}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</Admin>
+
+<style>
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: clamp(1rem, 2vw, 1.5rem);
+  }
+
+  .mlist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+
+  .mlist__i a {
+    display: grid;
+    gap: 0.2rem;
+    /* Generous target — the whole row is clickable, not a 12px control. */
+    padding: 0.85rem 0.5rem;
+    margin-inline: -0.5rem;
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid var(--lift-rule);
+  }
+
+  .mlist__i a:hover {
+    background: #e8e7e4;
+  }
+
+  .mlist__f {
+    font-size: var(--t-note);
+    font-weight: 500;
+  }
+
+  .mlist__s {
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+  }
+
+  .mlist__a {
+    font-size: var(--t-micro);
+    color: var(--lift-mid);
+  }
+
+  @media (max-width: 60rem) {
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

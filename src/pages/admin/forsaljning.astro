@@ -1,0 +1,154 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Bars from '../../components/Bars.astro';
+import '../../styles/admin.css';
+import { catalogue, sek } from '../../data/house';
+import { daily, orders, payMix } from '../../data/ops';
+
+const rev = daily.reduce((n, d) => n + d.sek, 0);
+const best = [...catalogue].sort((a, b) => b.sold * b.priceSek - a.sold * a.priceSek);
+const topRev = best[0].sold * best[0].priceSek;
+---
+
+<Admin title="Försäljning" section="sales">
+  <header class="head">
+    <div>
+      <p class="kicker">Internt</p>
+      <h1 class="head__t">Försäljning</h1>
+    </div>
+    <p class="kicker">14 dagar · {sek(rev)} · attrapp</p>
+  </header>
+
+  <section class="panel2">
+    <h2 class="panel2__h">Omsättning per dag</h2>
+    <Bars data={daily} metric="sek" height={200} />
+  </section>
+
+  <section class="panel2">
+    <h2 class="panel2__h">Antal order per dag</h2>
+    <Bars data={daily} metric="orders" height={130} />
+  </section>
+
+  <div class="split">
+    <section class="panel2">
+      <h2 class="panel2__h">Betalsätt</h2>
+      {/* Horizontal bars, not a pie — length is far easier to compare than angle. */}
+      <ul class="mix">
+        {
+          payMix.map((p) => (
+            <li class="mix__r">
+              <span class="mix__k">{p.k}</span>
+              <span class="mix__track">
+                <span class="mix__fill" style={`width:${p.pct}%`} />
+              </span>
+              <span class="mix__v">{p.pct}%</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="hint">
+        Swish är störst — och via Stripe är det också billigast per order.
+        Den siffran avgör vilken PSP som är värd att koppla först.
+      </p>
+    </section>
+
+    <section class="panel2">
+      <h2 class="panel2__h">Bäst säljande</h2>
+      <ul class="mix">
+        {
+          best.map((f) => (
+            <li class="mix__r">
+              <span class="mix__k">{f.name}</span>
+              <span class="mix__track">
+                <span class="mix__fill" style={`width:${Math.round((f.sold * f.priceSek * 100) / topRev)}%`} />
+              </span>
+              <span class="mix__v">{sek(f.sold * f.priceSek)}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+
+  <section class="panel2">
+    <h2 class="panel2__h">Order</h2>
+    <div class="scroll">
+      <table class="t2">
+        <thead>
+          <tr><th>Order</th><th>Kund</th><th>Produkter</th><th>Betalning</th><th class="num">Summa</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {
+            orders.map((o) => (
+              <tr>
+                <td>{o.id}</td>
+                <td>{o.who}</td>
+                <td>{o.items}</td>
+                <td>{o.pay}</td>
+                <td class="num">{sek(o.sek)}</td>
+                <td><span class="tag" data-s={o.state}>{o.state}</span></td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Admin>
+
+<style>
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(1rem, 2vw, 1.5rem);
+  }
+
+  .mix {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  .mix__r {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.9rem;
+    font-size: var(--t-note);
+  }
+
+  .mix__k {
+    font-weight: 500;
+  }
+
+  .mix__track {
+    height: 0.5rem;
+    background: var(--lift-rule);
+  }
+
+  .mix__fill {
+    display: block;
+    height: 100%;
+    background: var(--lift-ink);
+  }
+
+  .mix__v {
+    font-variant-numeric: tabular-nums;
+    color: var(--lift-mid);
+  }
+
+  .hint {
+    margin: 1.25rem 0 0;
+    font-size: var(--t-micro);
+    line-height: 1.7;
+    color: var(--lift-mid);
+  }
+
+  @media (max-width: 60rem) {
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

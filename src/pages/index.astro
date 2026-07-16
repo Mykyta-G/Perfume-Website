@@ -1,0 +1,885 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { house, catalogue, sek, stockState, promo } from '../data/house';
+
+// The editorial slot goes to whatever has actually sold most — the data picks
+// it, not me, so it stays true when the numbers change.
+// The dashboard toggles `featured`; fall back to best-seller if none is set.
+const hero = catalogue.find((f) => f.featured) ?? [...catalogue].sort((a, b) => b.sold - a.sold)[0];
+// Home shows a taste, not the stockroom. The full grid lives at /doft/.
+const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
+
+---
+
+<Shell title={`${house.name} — Parfym, Stockholm`} description={house.position} tone="dark">
+  <section class="hero">
+    <video
+      class="hero__film"
+      poster="/v/hero-poster.jpg"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="auto"
+      aria-hidden="true"
+    >
+      <source src="/v/hero.webm" type="video/webm" />
+      <source src="/v/hero.mp4" type="video/mp4" />
+    </video>
+
+    {/*
+      The knockout. multiply: white letterforms pass the film through at full
+      brightness; the panel colour (~#2a2b2f) multiplies the surround down to
+      roughly 17%. So the name is not ON the storm — it is MADE of it.
+    */}
+    <div class="hero__knock">
+      <h1 class="hero__name">
+        {house.nameLines.map((l) => <span class="hero__line">{l}</span>)}
+      </h1>
+    </div>
+
+    {/*
+      Brightness floor. multiply alone makes the letters exactly as bright as
+      the film behind them, so a dark passage of storm renders them unreadable.
+      This screen layer lifts them by a fixed amount — the storm still moves
+      through the type, it just can never drop below legible.
+    */}
+    <div class="hero__lift" aria-hidden="true">
+      <span class="hero__name hero__name--ghost">
+        {house.nameLines.map((l) => <span class="hero__line">{l}</span>)}
+      </span>
+    </div>
+
+    <p class="hero__sub" data-in>Utvalda dofter · Stockholm</p>
+
+    <a class="hero__cue" href="#collection" data-in>
+      <span>Se doften</span>
+      <span class="hero__cue-rule" aria-hidden="true"></span>
+    </a>
+
+    {promo.on && (
+    <a class="tick" href={promo.href} aria-label={promo.text}>
+      <div class="tick__rail" aria-hidden="true">
+        {Array.from({ length: 8 }).map(() => (
+          <span class="tick__i">
+            <em>{promo.text}</em>
+            <i>/</i>
+            <em>{promo.note}</em>
+            <i>/</i>
+          </span>
+        ))}
+      </div>
+    </a>
+    )}
+  </section>
+
+  <section class="lift shop" id="collection">
+    <header class="shop__head">
+      <h2 class="shop__title">Produkter</h2>
+      <p class="shop__note">{catalogue.length} dofter · 50 ml · Fri frakt över 800 kr</p>
+    </header>
+
+    <ul class="grid">
+      {
+        preview.map((f) => (
+          <li class="card">
+            <a class="card__link" href={`/f/${f.slug}/`}>
+              <div class="card__frame">
+                <img
+                  class="card__img"
+                  src={`/img/${f.slug}.jpg`}
+                  alt=""
+                  width="900"
+                  height="1125"
+                  loading="lazy"
+                  decoding="async"
+                />
+                {f.stock === 0 && <span class="card__flag">Slutsåld</span>}
+              </div>
+              <div class="card__meta">
+                <h3 class="card__name">{f.name}</h3>
+                <p class="card__summary">{f.summary}</p>
+                <p class="card__price">
+                  {sek(f.priceSek)}
+                  {f.stock > 0 && f.stock <= 8 && <em class="card__low">{stockState(f.stock)}</em>}
+                </p>
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <a class="all" href="/doft/">
+      <span>Hela sortimentet</span>
+      <em>{catalogue.length} dofter</em>
+      <span class="all__arr" aria-hidden="true">→</span>
+    </a>
+  </section>
+
+  {/*
+    The pedestal. Full-bleed, image bled to the viewport edge, name set across
+    it — a spotlight rather than another card in a row. This is the slot the
+    dashboard toggles.
+  */}
+  <section class="ped" id="utvalt">
+    <div class="ped__img">
+      <img src={`/img/${hero.slug}.jpg`} alt="" width="900" height="1125" loading="lazy" />
+    </div>
+
+    <div class="ped__txt">
+      <p class="ped__kick">Utvalt just nu</p>
+      <h2 class="ped__n">{hero.name}</h2>
+      <p class="ped__s">{hero.scene}</p>
+      <p class="ped__notes">{hero.notes.join(' · ')}</p>
+      <div class="ped__buy">
+        <span class="ped__price">{sek(hero.priceSek)}</span>
+        <a class="ped__cta" href={`/f/${hero.slug}/`}>
+          Läs mer <span class="ped__arr" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="portal">
+    <div class="portal__body">
+      <p class="eyebrow eyebrow--mid">Internt</p>
+      <h2 class="portal__title">Admin</h2>
+      <p class="portal__p">Lager, försäljning och meddelanden. Kräver inloggning.</p>
+    </div>
+    <a class="portal__btn" href="/login/">
+      Gå till lager <span class="portal__arrow" aria-hidden="true">→</span>
+    </a>
+  </section>
+
+  {/*
+    The doorway into the internal side. Without this the only route to /admin/
+    is the nav, and the jump from a near-black page to a near-white one with no
+    warning is a retina burn. This puts a lit step between the two.
+  */}
+</Shell>
+
+<script>
+  import gsap from 'gsap';
+
+  document.addEventListener('astro:page-load', () => {
+    const lines = document.querySelectorAll('.hero__knock .hero__line');
+    if (!lines.length) return;
+
+    // A view transition swaps in a NEW <video>, which does not inherit
+    // playback — and Safari will not always auto-restart it after a
+    // client-side nav. Kick it explicitly, and again when the tab returns.
+    const film = document.querySelector<HTMLVideoElement>('.hero__film');
+    const kick = () => film?.play().catch(() => {});
+    kick();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) kick();
+    });
+
+    // Offscreen playback burns battery for nothing and is what makes it feel
+    // like it stalls when you come back to the top.
+    if (film) {
+      new IntersectionObserver(
+        ([e]) => (e.isIntersecting ? kick() : film.pause()),
+        { threshold: 0.05 },
+      ).observe(film);
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.set(['.hero__knock', '.hero__lift', '[data-in]'], { clearProps: 'all', opacity: 1 });
+      return;
+    }
+
+    // Fade the two type layers as single units. Transforming each line meant
+    // animating two stacked copies of the same word — any desync between the
+    // knockout and its brightness-floor twin reads as a duplicate.
+    gsap.set(['.hero__knock', '.hero__lift'], { opacity: 0 });
+    gsap.set('[data-in]', { opacity: 0, y: 8 });
+
+    gsap
+      .timeline({ defaults: { ease: 'power2.out' } })
+      .to(['.hero__knock', '.hero__lift'], { opacity: 1, duration: 1.4 }, 0.2)
+      .to('[data-in]', { opacity: 1, y: 0, duration: 0.6, stagger: 0.08 }, 0.9)
+      // The film drifts in scale for the whole first minute — slow enough to
+      // read as camera movement rather than a zoom effect.
+      .fromTo('.hero__film', { scale: 1.08 }, { scale: 1, duration: 6, ease: 'power1.out' }, 0);
+  });
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    height: 100svh;
+    min-height: 32rem;
+    overflow: hidden;
+    background: #000;
+    isolation: isolate;
+  }
+
+  .hero__film {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    /* Lifted so the storm inside the letters stays bright even in the film's
+       darker passages. Tuned against the panel value below — the two together
+       set how hard the name reads. */
+    filter: brightness(1.42) contrast(1.08);
+  }
+
+  .hero__knock {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    /* Optical centring: the subline, cue and ticker occupy ~9rem at the foot,
+       so geometric centre sits low. Same value on .hero__lift below. */
+    padding-bottom: clamp(4rem, 9vh, 7rem);
+    /* multiply: surround = film x (0x36 / 0xff) ~= 21%. Was 0x1e (12%),
+       which crushed the storm to near-black. Raising it lifts the whole frame;
+       the letters still pass at 100%, so they stay ahead of it. */
+    background: #36373d;
+    mix-blend-mode: multiply;
+  }
+
+  .hero__name {
+    display: grid;
+    justify-items: center;
+    margin: 0;
+    /* Stacked: 18 characters cannot hold one line at display size. */
+    font-size: clamp(2.25rem, 9.5vw, 8.5rem);
+    font-weight: 300;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    color: #fff;
+    user-select: none;
+  }
+
+  .hero__lift {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    padding-bottom: clamp(4rem, 9vh, 7rem);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+
+  .hero__name--ghost {
+    color: rgb(255 255 255 / 0.34);
+  }
+
+  .hero__sub,
+  .hero__cue {
+    position: absolute;
+    z-index: 3;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--paper);
+  }
+
+  .hero__line {
+    display: block;
+    line-height: 0.92;
+  }
+
+  .hero__sub {
+    top: calc(50% + clamp(3.5rem, 12vw, 10rem));
+    margin: 0;
+    opacity: 0.6;
+    white-space: nowrap;
+  }
+
+  .hero__cue {
+    bottom: calc(var(--gutter) + 2.5rem);
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+    opacity: 0.7;
+    transition: opacity 200ms ease-out;
+  }
+
+  .hero__cue:hover {
+    opacity: 1;
+  }
+
+  .hero__cue-rule {
+    width: 1px;
+    height: 2.5rem;
+    background: linear-gradient(currentColor, transparent);
+  }
+
+  /* Duplicated content translated by exactly -50% = a seamless loop with no
+     JS and no reflow. Pauses on hover so it can actually be read and clicked. */
+  /* Floats over the film at the foot of the hero rather than sitting on the
+     seam below it — the strip becomes part of the frame, not a divider. */
+  .tick {
+    position: absolute;
+    z-index: 3;
+    inset: auto 0 0 0;
+    display: block;
+    overflow: hidden;
+    background: transparent;
+    color: var(--paper);
+    text-decoration: none;
+    padding: 0.9rem 0;
+    border-top: 1px solid rgb(231 231 229 / 0.14);
+  }
+
+  .tick__rail {
+    display: flex;
+    width: max-content;
+    animation: rail 38s linear infinite;
+  }
+
+  .tick:hover .tick__rail {
+    animation-play-state: paused;
+  }
+
+  .tick__i {
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+    padding-right: 1.75rem;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .tick__i em {
+    font-style: normal;
+  }
+
+  .tick__i i {
+    font-style: normal;
+    opacity: 0.35;
+  }
+
+  @keyframes rail {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tick__rail {
+      animation: none;
+    }
+  }
+
+  .shop {
+    padding: clamp(4rem, 12vh, 8rem) var(--gutter);
+  }
+
+  .shop__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-bottom: clamp(2rem, 5vh, 3rem);
+    border-bottom: 1px solid var(--lift-rule);
+  }
+
+  .shop__title {
+    margin: 0;
+    font-size: var(--t-lead);
+    font-weight: 400;
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+  }
+
+  .shop__note {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .grid {
+    list-style: none;
+    margin: 0;
+    padding: clamp(2rem, 5vh, 3rem) 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  @media (min-width: 46rem) {
+    .grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  @media (min-width: 68rem) {
+    .grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  /* Was a hairline link in the top-right corner and got missed. It is the
+     only route to the full catalogue, so it gets the width of the grid. */
+  /* Sized to its content and pushed to the right margin — full-bleed made it
+     a slab that competed with the products it was meant to point past. */
+  .all {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    width: fit-content;
+    margin-top: clamp(1.75rem, 4vh, 2.5rem);
+    margin-left: auto;
+    padding: 1.05rem 1.75rem;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--lift);
+    background: var(--lift-ink);
+    border: 1px solid var(--lift-ink);
+    transition: background-color 220ms ease-out, color 220ms ease-out;
+  }
+
+  .all:hover {
+    background: transparent;
+    color: var(--lift-ink);
+  }
+
+  .all em {
+    font-style: normal;
+    opacity: 0.6;
+  }
+
+  .all__arr {
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .all:hover .all__arr {
+    transform: translateX(5px);
+  }
+
+  .card__link {
+    display: grid;
+    gap: 0.9rem;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .card__frame {
+    position: relative;
+    overflow: hidden;
+    background: #e2e1de;
+    aspect-ratio: 4 / 5;
+  }
+
+  .card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.02);
+    transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .card__link:hover .card__img {
+    transform: scale(1.06);
+  }
+
+  .card__flag {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 0.5rem;
+    text-align: center;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    background: color-mix(in srgb, var(--lift-ink) 82%, transparent);
+    color: var(--lift);
+  }
+
+  .card__meta {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .card__name {
+    margin: 0;
+    font-size: var(--t-body);
+    font-weight: 500;
+    letter-spacing: var(--track-micro);
+  }
+
+  .card__summary {
+    margin: 0;
+    font-size: var(--t-note);
+    color: var(--lift-mid);
+  }
+
+  .card__price {
+    margin: 0;
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+    font-size: var(--t-note);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card__low {
+    font-style: normal;
+    font-size: var(--t-micro);
+    color: var(--lift-mid);
+  }
+
+  .eyebrow {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--lift-mid);
+  }
+
+  .eyebrow--mid {
+    color: var(--mid);
+  }
+
+  .ped {
+    position: relative;
+    min-height: 100svh;
+    display: grid;
+    align-items: center;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .ped__img {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .ped__img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: brightness(0.42) contrast(1.05);
+  }
+
+  .ped::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    /* Mixed units, deliberately: the top stop is sized to the nav in px so it
+       does not rescale with viewport height; the bottom is % for the copy. */
+    background: linear-gradient(rgb(11 12 14 / 0.72) 0px, rgb(11 12 14 / 0.15) 220px,
+      rgb(11 12 14 / 0.15) 55%, rgb(11 12 14 / 0.9) 100%);
+  }
+
+  .ped__txt {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    gap: 1.15rem;
+    justify-items: start;
+    max-width: 42ch;
+    padding: 0 var(--gutter);
+    margin-left: min(8vw, 6rem);
+  }
+
+  .ped__kick {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--mid);
+  }
+
+  .ped__n {
+    margin: 0;
+    font-size: clamp(3rem, 11vw, 9rem);
+    font-weight: 300;
+    letter-spacing: -0.045em;
+    line-height: 0.92;
+    color: var(--paper);
+  }
+
+  .ped__s {
+    margin: 0;
+    font-size: var(--t-lead);
+    line-height: 1.7;
+    color: var(--paper);
+    opacity: 0.82;
+  }
+
+  .ped__notes {
+    margin: 0;
+    font-size: var(--t-note);
+    line-height: 1.7;
+    color: var(--mid);
+  }
+
+  .ped__buy {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+  }
+
+  .ped__price {
+    font-size: var(--t-lead);
+    font-variant-numeric: tabular-nums;
+    color: var(--paper);
+  }
+
+  .ped__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.6rem;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    text-decoration: none;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--paper);
+    transition: background-color 220ms ease-out, color 220ms ease-out;
+  }
+
+  .ped__cta:hover {
+    background: transparent;
+    color: var(--paper);
+  }
+
+  .ped__arr {
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .ped__cta:hover .ped__arr {
+    transform: translateX(4px);
+  }
+
+  .craft {
+    padding: clamp(4rem, 12vh, 7rem) var(--gutter);
+  }
+
+  .craft__title {
+    margin: 0 0 clamp(2rem, 5vh, 3rem);
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--lift-rule);
+    font-size: var(--t-lead);
+    font-weight: 400;
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .step {
+    display: grid;
+    gap: 0.6rem;
+    align-content: start;
+  }
+
+  .step__n {
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    color: var(--lift-mid);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .step__h {
+    margin: 0;
+    font-size: var(--t-body);
+    font-weight: 500;
+    letter-spacing: var(--track-micro);
+  }
+
+  .step__p {
+    margin: 0;
+    font-size: var(--t-note);
+    line-height: 1.75;
+    color: var(--lift-mid);
+  }
+
+  .house {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: center;
+    padding: clamp(5rem, 16vh, 9rem) var(--gutter);
+    text-align: center;
+  }
+
+  .house__line {
+    width: min(100%, 36ch);
+    margin: 0;
+    font-size: var(--t-lead);
+    line-height: 1.7;
+    color: var(--paper);
+  }
+
+  .house__meta {
+    margin: 0;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .news {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.5rem, 5vw, 4rem);
+    padding: clamp(4rem, 12vh, 7rem) var(--gutter);
+    border-top: 1px solid var(--lift-rule);
+  }
+
+  .news__title {
+    margin: 0 0 0.75rem;
+    font-size: var(--t-lead);
+    font-weight: 400;
+    letter-spacing: var(--track-micro);
+  }
+
+  .news__p {
+    margin: 0;
+    max-width: 40ch;
+    font-size: var(--t-note);
+    line-height: 1.75;
+    color: var(--lift-mid);
+  }
+
+  .news__form {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .news__form input {
+    flex: 1;
+    font: inherit;
+    font-size: var(--t-note);
+    padding: 0.95rem 1rem;
+    border: 1px solid var(--lift-rule);
+    background: transparent;
+    color: inherit;
+  }
+
+  .news__form button {
+    font: inherit;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    padding: 0 1.4rem;
+    background: var(--lift-ink);
+    color: var(--lift);
+    border: 1px solid var(--lift-ink);
+    cursor: pointer;
+  }
+
+  /* The lit step between the near-black page and the near-white admin. */
+  .portal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+    padding: clamp(3rem, 9vh, 5rem) var(--gutter);
+    border-top: 1px solid var(--rule);
+  }
+
+  .portal__body {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .portal__title {
+    margin: 0;
+    font-size: var(--t-lead);
+    font-weight: 400;
+    letter-spacing: var(--track-micro);
+    color: var(--paper);
+  }
+
+  .portal__p {
+    margin: 0;
+    font-size: var(--t-note);
+    color: var(--mid);
+  }
+
+  .portal__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1.05rem 1.6rem;
+    font-size: var(--t-micro);
+    letter-spacing: var(--track-micro);
+    text-transform: uppercase;
+    text-decoration: none;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--paper);
+    transition: background-color 220ms ease-out, color 220ms ease-out;
+  }
+
+  .portal__btn:hover {
+    background: transparent;
+    color: var(--paper);
+  }
+
+  .portal__arrow {
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .portal__btn:hover .portal__arrow {
+    transform: translateX(4px);
+  }
+
+  @media (max-width: 52rem) {
+    .feature,
+    .news {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__film {
+      display: none;
+    }
+    .hero {
+      background: #000 url('/v/hero-poster.jpg') center / cover;
+    }
+    .card__img {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const f = document.querySelector<HTMLFormElement>('[data-news]');
+    f?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const b = f.querySelector('button')!;
+      b.textContent = 'Demo';
+      b.disabled = true;
+    });
+  });
+</script>
