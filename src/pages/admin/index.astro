@@ -1,4 +1,5 @@
 ---
+import { u } from '../../lib/url';
 import Admin from '../../layouts/Admin.astro';
 import Bars from '../../components/Bars.astro';
 import '../../styles/admin.css';
@@ -87,7 +88,7 @@ const delta = Math.round(((curr - prev) / prev) * 100);
         {
           messages.slice(0, 3).map((m) => (
             <li class="mlist__i">
-              <a href="/admin/meddelanden/">
+              <a href={u('/admin/meddelanden/')}>
                 <span class="mlist__f">{m.from}</span>
                 <span class="mlist__s">{m.subject}</span>
                 <span class="mlist__a">{m.at}</span>

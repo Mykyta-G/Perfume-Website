@@ -1,4 +1,5 @@
 ---
+import { u } from '../lib/url';
 import Shell from '../layouts/Shell.astro';
 import { house } from '../data/house';
 ---
@@ -34,12 +35,14 @@ import { house } from '../data/house';
         och knappen tar dig rakt till admin. Riktig auth kräver en server.
       </p>
 
-      <a class="login__back" href="/">← Till butiken</a>
+      <a class="login__back" href={u('/')}>← Till butiken</a>
     </div>
   </section>
 </Shell>
 
 <script>
+  import { u } from '../lib/url';
+
   document.addEventListener('astro:page-load', () => {
     const f = document.querySelector<HTMLFormElement>('[data-login]');
     f?.addEventListener('submit', (e) => {
@@ -53,7 +56,7 @@ import { house } from '../data/house';
         /* private mode — the demo still proceeds */
       }
       setTimeout(() => {
-        window.location.href = '/admin/';
+        window.location.href = u('/admin/');
       }, 450);
     });
   });

@@ -1,4 +1,5 @@
 ---
+import { u } from '../lib/url';
 import Shell from '../layouts/Shell.astro';
 import { house, catalogue, sek, stockState, promo } from '../data/house';
 
@@ -12,10 +13,10 @@ const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
 ---
 
 <Shell title={`${house.name} — Parfym, Stockholm`} description={house.position} tone="dark">
-  <section class="hero">
+  <section class="hero" style={`--poster:url(${u("/v/hero-poster.jpg")})`}>
     <video
       class="hero__film"
-      poster="/v/hero-poster.jpg"
+      poster={u('/v/hero-poster.jpg')}
       autoplay
       muted
       loop
@@ -23,8 +24,8 @@ const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
       preload="auto"
       aria-hidden="true"
     >
-      <source src="/v/hero.webm" type="video/webm" />
-      <source src="/v/hero.mp4" type="video/mp4" />
+      <source src={u('/v/hero.webm')} type="video/webm" />
+      <source src={u('/v/hero.mp4')} type="video/mp4" />
     </video>
 
     {/*
@@ -58,7 +59,7 @@ const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
     </a>
 
     {promo.on && (
-    <a class="tick" href={promo.href} aria-label={promo.text}>
+    <a class="tick" href={u(promo.href)} aria-label={promo.text}>
       <div class="tick__rail" aria-hidden="true">
         {Array.from({ length: 8 }).map(() => (
           <span class="tick__i">
@@ -83,11 +84,11 @@ const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
       {
         preview.map((f) => (
           <li class="card">
-            <a class="card__link" href={`/f/${f.slug}/`}>
+            <a class="card__link" href={u(`/f/${f.slug}/`)}>
               <div class="card__frame">
                 <img
                   class="card__img"
-                  src={`/img/${f.slug}.jpg`}
+                  src={u(`/img/${f.slug}.jpg`)}
                   alt=""
                   width="900"
                   height="1125"
@@ -110,7 +111,7 @@ const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
       }
     </ul>
 
-    <a class="all" href="/doft/">
+    <a class="all" href={u('/doft/')}>
       <span>Hela sortimentet</span>
       <em>{catalogue.length} dofter</em>
       <span class="all__arr" aria-hidden="true">→</span>
@@ -124,7 +125,7 @@ const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
   */}
   <section class="ped" id="utvalt">
     <div class="ped__img">
-      <img src={`/img/${hero.slug}.jpg`} alt="" width="900" height="1125" loading="lazy" />
+      <img src={u(`/img/${hero.slug}.jpg`)} alt="" width="900" height="1125" loading="lazy" />
     </div>
 
     <div class="ped__txt">
@@ -134,7 +135,7 @@ const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
       <p class="ped__notes">{hero.notes.join(' · ')}</p>
       <div class="ped__buy">
         <span class="ped__price">{sek(hero.priceSek)}</span>
-        <a class="ped__cta" href={`/f/${hero.slug}/`}>
+        <a class="ped__cta" href={u(`/f/${hero.slug}/`)}>
           Läs mer <span class="ped__arr" aria-hidden="true">→</span>
         </a>
       </div>
@@ -147,7 +148,7 @@ const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
       <h2 class="portal__title">Admin</h2>
       <p class="portal__p">Lager, försäljning och meddelanden. Kräver inloggning.</p>
     </div>
-    <a class="portal__btn" href="/login/">
+    <a class="portal__btn" href={u('/login/')}>
       Gå till lager <span class="portal__arrow" aria-hidden="true">→</span>
     </a>
   </section>
@@ -864,7 +865,7 @@ const preview = catalogue.filter((f) => f.slug !== hero.slug).slice(0, 3);
       display: none;
     }
     .hero {
-      background: #000 url('/v/hero-poster.jpg') center / cover;
+      background: #000 var(--poster) center / cover;
     }
     .card__img {
       transition: none;

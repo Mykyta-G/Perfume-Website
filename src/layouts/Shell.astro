@@ -1,4 +1,5 @@
 ---
+import { u } from '../lib/url';
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import { house } from '../data/house';
@@ -37,24 +38,24 @@ const year = new Date().getFullYear();
     <header class="nav" data-nav>
       {/* PLACEHOLDER MARK — public/mark.svg. A nimbus: ring plus core. It
           inherits currentColor so it flips with the nav on dark/light. */}
-      <a class="nav__mark" href="/">
-        <img class="nav__glyph" src="/mark.svg" alt="" width="32" height="32" />
+      <a class="nav__mark" href={u('/')}>
+        <img class="nav__glyph" src={u('/mark.svg')} alt="" width="32" height="32" />
         <span>{house.name}</span>
       </a>
 
       {/* Start sits in the middle: it is a destination, not a back button.
           Huset argues the position on the left, Produkter sells on the right. */}
       <nav class="nav__links" aria-label="Huvudmeny">
-        <a href="/huset/">Huset</a>
-        <a class="nav__start" href="/">Start</a>
-        <a href="/doft/">Produkter</a>
+        <a href={u('/huset/')}>Huset</a>
+        <a class="nav__start" href={u('/')}>Start</a>
+        <a href={u('/doft/')}>Produkter</a>
       </nav>
 
       {/* Admin is staff-only, so it lives behind a login rather than sitting
           in the public nav next to the shop. */}
       <div class="nav__right">
-        <a class="nav__login" href="/login/">Logga in</a>
-        <a class="nav__cart" href="/cart/">
+        <a class="nav__login" href={u('/login/')}>Logga in</a>
+        <a class="nav__cart" href={u('/cart/')}>
           <span class="nav__dot" data-cart-dot hidden aria-hidden="true"></span>
           Varukorg <span data-cart-count>(0)</span>
         </a>

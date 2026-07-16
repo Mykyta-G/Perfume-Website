@@ -1,4 +1,5 @@
 ---
+import { u } from '../lib/url';
 import Shell from '../layouts/Shell.astro';
 import { house, catalogue, sek, stockState } from '../data/house';
 
@@ -27,9 +28,9 @@ const PAGE = 3;
                 data-hay={`${f.name} ${f.summary} ${f.notes.join(' ')} ${f.concentration}`.toLowerCase()}
                 hidden={i >= PAGE}
               >
-                <a class="c" href={`/f/${f.slug}/`}>
+                <a class="c" href={u(`/f/${f.slug}/`)}>
                   <div class="c__f">
-                    <img src={`/img/${f.slug}.jpg`} alt="" width="900" height="1125" loading="lazy" decoding="async" />
+                    <img src={u(`/img/${f.slug}.jpg`)} alt="" width="900" height="1125" loading="lazy" decoding="async" />
                     {f.stock === 0 && <span class="c__flag">Slutsåld</span>}
                   </div>
                   <div class="c__m">

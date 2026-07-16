@@ -1,4 +1,5 @@
 ---
+import { u } from '../lib/url';
 import Shell from '../layouts/Shell.astro';
 import { house, catalogue, sek } from '../data/house';
 
@@ -66,7 +67,7 @@ const facts = [
       }
     </ol>
 
-    <a class="shelf-cta" href="/doft/">
+    <a class="shelf-cta" href={u('/doft/')}>
       <span>Se sortimentet</span>
       <em>{catalogue.length} dofter</em>
       <span class="shelf-cta__a" aria-hidden="true">→</span>

@@ -1,4 +1,5 @@
 ---
+import { u } from '../../lib/url';
 import Admin from '../../layouts/Admin.astro';
 import '../../styles/admin.css';
 import { catalogue, sek } from '../../data/house';
@@ -54,9 +55,9 @@ const value = catalogue.reduce((n, f) => n + f.stock * f.priceSek, 0);
             <tr data-row={f.slug} data-price={f.priceSek}>
               <th scope="row">
                 <div class="prod">
-                  <img src={`/img/${f.slug}.jpg`} alt="" width="900" height="1125" loading="lazy" />
+                  <img src={u(`/img/${f.slug}.jpg`)} alt="" width="900" height="1125" loading="lazy" />
                   <span>
-                    <a href={`/f/${f.slug}/`}>{f.name}</a>
+                    <a href={u(`/f/${f.slug}/`)}>{f.name}</a>
                     <em>{f.volume}</em>
                   </span>
                 </div>

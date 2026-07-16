@@ -1,4 +1,5 @@
 ---
+import { u } from '../lib/url';
 import Shell from '../layouts/Shell.astro';
 import { catalogue, sek } from '../data/house';
 ---
@@ -27,14 +28,14 @@ import { catalogue, sek } from '../data/house';
           <span>Att betala</span>
           <span data-total>0 kr</span>
         </div>
-        <a class="btn btn--solid" href="/checkout/">Till kassan</a>
+        <a class="btn btn--solid" href={u('/checkout/')}>Till kassan</a>
         <p class="sum__fine">Fri frakt över 800 kr · 14 dagars ångerrätt</p>
       </aside>
     </div>
 
     <div class="empty" data-empty hidden>
       <p>Varukorgen är tom.</p>
-      <a class="btn" href="/doft/">Se doften</a>
+      <a class="btn" href={u('/doft/')}>Se doften</a>
     </div>
   </section>
 </Shell>
@@ -44,6 +45,7 @@ import { catalogue, sek } from '../data/house';
   // imports would throw "Cannot use import statement outside a module".
   // The catalogue is static data, so importing it here bundles cleanly.
   import { read, setQty, remove } from '../scripts/cart';
+  import { u } from '../lib/url';
   import { catalogue } from '../data/house';
 
   const FREE_SHIP = 800;
@@ -68,11 +70,11 @@ import { catalogue, sek } from '../data/house';
         const f = find(l.slug);
         return `
         <li class="line">
-          <a class="line__thumb" href="/f/${f.slug}/">
-            <img src="/img/${f.slug}.jpg" alt="" width="900" height="1125" loading="lazy">
+          <a class="line__thumb" href="${u(`/f/${f.slug}/`)}">
+            <img src="${u(`/img/${f.slug}.jpg`)}" alt="" width="900" height="1125" loading="lazy">
           </a>
           <div class="line__meta">
-            <a class="line__name" href="/f/${f.slug}/">${f.name}</a>
+            <a class="line__name" href="${u(`/f/${f.slug}/`)}">${f.name}</a>
             <p class="line__sub">${f.summary}</p>
             <p class="line__sub">${f.concentration} · ${f.volume}</p>
           </div>

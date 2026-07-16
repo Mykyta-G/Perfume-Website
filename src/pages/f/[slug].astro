@@ -1,4 +1,5 @@
 ---
+import { u } from '../../lib/url';
 import Shell from '../../layouts/Shell.astro';
 import { catalogue, house, sek, stockState, type Fragrance } from '../../data/house';
 
@@ -17,7 +18,7 @@ const others = catalogue.filter((x) => x.slug !== f.slug).slice(0, 4);
 <Shell title={`${f.name} — ${house.name}`} description={f.scene} tone="light">
   <article class="lift pdp">
     <div class="pdp__frame">
-      <img class="pdp__img" src={`/img/${f.slug}.jpg`} alt={`${f.name} — ${f.summary}`} width="900" height="1125" />
+      <img class="pdp__img" src={u(`/img/${f.slug}.jpg`)} alt={`${f.name} — ${f.summary}`} width="900" height="1125" />
     </div>
 
     <div class="pdp__detail">
@@ -55,8 +56,8 @@ const others = catalogue.filter((x) => x.slug !== f.slug).slice(0, 4);
       {
         others.map((o) => (
           <li>
-            <a class="more__link" href={`/f/${o.slug}/`}>
-              <img src={`/img/${o.slug}.jpg`} alt="" width="900" height="1125" loading="lazy" />
+            <a class="more__link" href={u(`/f/${o.slug}/`)}>
+              <img src={u(`/img/${o.slug}.jpg`)} alt="" width="900" height="1125" loading="lazy" />
               <span class="more__name">{o.name}</span>
               <span class="more__price">{sek(o.priceSek)}</span>
             </a>
